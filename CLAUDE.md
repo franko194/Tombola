@@ -36,7 +36,7 @@ Aplicación web en español para las sesiones semanales internas "IA Friday": pa
 
 - Vercel despliega `main` automáticamente a producción. Un push a `main` es una publicación real.
 - `api/index.py` monta el backend en `/api` y sirve `frontend/dist`. El `requirements.txt` de la raíz debe ser una lista plana, sin `-r` ni referencias a `pyproject.toml` (eso rompió el despliegue una vez).
-- Variables en Vercel: `DATABASE_URL`, `SESSION_SECRET`, `ORGANIZER_EMAILS`, `PUBLIC_APP_URL`, `VITE_PUBLIC_APP_URL`. Tras cambiarlas hay que redesplegar.
+- Variables en Vercel: `DATABASE_URL`, `SESSION_SECRET`, `ORGANIZER_EMAILS`, `PUBLIC_APP_URL`, `VITE_PUBLIC_APP_URL` y, para el resumen con IA, `AI_GATEWAY_API_KEY`. Tras cambiarlas hay que redesplegar.
 - Verifica la base con `https://tombola-rust.vercel.app/api/health/db`: debe decir `postgresql`.
 - Solo existe el proyecto `tombola`. Los proyectos duplicados `tombola-a8p3` y `tombola-yhcx` (sin `DATABASE_URL`, con SQLite temporal) se borraron el 2026-11-05. Si vuelve a aparecer otro proyecto conectado al repo sin `DATABASE_URL`, pierde los datos al redesplegar.
 
@@ -51,10 +51,11 @@ Aplicación web en español para las sesiones semanales internas "IA Friday": pa
 
 ## Estado al 2026-11-05
 
-Hecho y verificado (62 pruebas, lint y build en verde): login propio, administración de organizadores, menú ☰ con botón Volver, calendario de eventos (lunes a viernes, feriados de Chile en `frontend/src/lib/calendar.ts`, interno/externo, tentativos como notas al lado izquierdo, porcentaje de ocupación sobre 8 h, horario sugerido en días ocupados, paleta institucional `inst` en `tailwind.config.js` con colores provisorios), marca "AI Lab Chile", registro de jurados siempre abierto sin interruptor, botones Actualizar y Abrir votación bajo el QR, rediseño de votación para celular, ventanas propias, buscador de sesiones, criterios en español, límite de intentos de login y nombres de jurados sin tildes.
+Hecho y verificado (68 pruebas, lint y build en verde): login propio, administración de organizadores, menú ☰ con botón Volver, calendario de eventos (lunes a viernes, feriados de Chile en `frontend/src/lib/calendar.ts`, interno/externo, tentativos como notas al lado izquierdo, porcentaje de ocupación sobre 8 h, horario sugerido en días ocupados, botón "Generar resumen con IA" (ventana emergente, solo IA, sin resumen de reglas; sin clave y con SQLite devuelve un texto "Modo demostración, sin IA" solo para probar en local; `POST /clients/summary`, `services/calendar_summary.py`: la app calcula los datos y el modelo solo los redacta; usa el AI Gateway de Vercel con `AI_GATEWAY_API_KEY`, y campo `event_type` por evento; "ERGO" y "Argo AI" se consultaron pero no existen en Vercel, se eligió el AI Gateway), paleta institucional `inst` en `tailwind.config.js` con colores provisorios), marca "AI Lab Chile", registro de jurados siempre abierto sin interruptor, botones Actualizar y Abrir votación bajo el QR, rediseño de votación para celular, ventanas propias, buscador de sesiones, criterios en español, límite de intentos de login y nombres de jurados sin tildes.
 
 Producción: Vercel despliega `main` solo; el tag `v1` sigue en `4882554`. Al desplegar la tanda del calendario, las 3 visitas antiguas de Neon (Banchile, DCV, Entel) quedan como externas, confirmadas y de 09:00 a 18:00 (100 % de ocupación); se ajustan con Editar. La lista de feriados cubre 2026 y 2027: hay que ampliarla cada año.
 
 Pendiente:
+- Falta crear la clave del AI Gateway en Vercel, guardarla como `AI_GATEWAY_API_KEY` y redesplegar para que el botón de IA funcione en producción (el modelo por defecto `anthropic/claude-haiku-4.5` no se verificó contra el catálogo del Gateway; se cambia con `SUMMARY_AI_MODEL`).
 - Reemplazar los colores `inst` por los hex oficiales de TCS si el usuario los entrega, y extender la paleta al resto de la app.
 - Ideas futuras: bloqueo de login también por IP (hoy es solo por correo), avisos de éxito que se cierren solos en más pantallas, vista de agenda para celular en el calendario.

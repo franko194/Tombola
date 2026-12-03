@@ -34,10 +34,10 @@ def test_columns_added_in_later_versions_are_created_on_existing_tables():
 
     init_db()
 
-    assert {"is_internal", "tentative", "start_time", "end_time"} <= columns_of("client_visits")
+    assert {"is_internal", "tentative", "event_type", "start_time", "end_time"} <= columns_of("client_visits")
     with engine.begin() as connection:
-        row = connection.execute(text("SELECT is_internal, tentative, start_time, end_time FROM client_visits")).one()
-    assert tuple(row) == (0, 0, "09:00", "18:00")
+        row = connection.execute(text("SELECT is_internal, tentative, event_type, start_time, end_time FROM client_visits")).one()
+    assert tuple(row) == (0, 0, "other", "09:00", "18:00")
     assert {"password_hash", "is_admin"} <= columns_of("organizers")
     assert "note" in columns_of("draw_history")
 

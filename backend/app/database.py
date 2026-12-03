@@ -70,6 +70,7 @@ def migrate_added_columns() -> None:
         {
             "is_internal": "BOOLEAN NOT NULL DEFAULT FALSE",
             "tentative": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "event_type": "VARCHAR NOT NULL DEFAULT 'other'",
             "start_time": "VARCHAR NOT NULL DEFAULT '09:00'",
             "end_time": "VARCHAR NOT NULL DEFAULT '18:00'",
         },

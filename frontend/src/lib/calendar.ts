@@ -1,4 +1,4 @@
-import type { ClientVisit } from "../types";
+import type { ClientVisit, EventType } from "../types";
 
 // Chilean public holidays. Update this list every year (source: official holiday calendar).
 export const chileanHolidays: Record<string, string> = {
@@ -84,3 +84,26 @@ export function suggestedSlot(visits: Pick<ClientVisit, "start_time" | "end_time
   while (end < WORKDAY_END && !busy.has(end)) end++;
   return { start: formatTime(start), end: formatTime(end) };
 }
+
+export const eventTypes: { value: EventType; label: string; one: string; many: string }[] = [
+  { value: "friday", label: "IA Friday", one: "IA Friday", many: "IA Fridays" },
+  { value: "workshop", label: "Workshop", one: "workshop", many: "workshops" },
+  { value: "hackathon", label: "Hackathon", one: "hackathon", many: "hackathons" },
+  { value: "visit", label: "Visita de cliente", one: "visita de cliente", many: "visitas de clientes" },
+  { value: "other", label: "Otro", one: "otro evento", many: "otros eventos" },
+];
+
+export const monthNames = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];

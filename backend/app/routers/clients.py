@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import ClientVisit, utc_now
-from app.schemas import ClientVisitCreate, ClientVisitOut, ClientVisitUpdate
+from app.schemas import CalendarSummaryOut, CalendarSummaryRequest, ClientVisitCreate, ClientVisitOut, ClientVisitUpdate
+from app.services.calendar_summary import SummaryUnavailable, build_facts, generate_summary
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -51,6 +52,22 @@ def list_client_visits(month: str | None = None, db: Session = Depends(get_db)) 
     return query.order_by(ClientVisit.visit_date, ClientVisit.id).all()
 
 
+@router.post("/summary", response_model=CalendarSummaryOut)
+def monthly_summary(payload: CalendarSummaryRequest, db: Session = Depends(get_db)) -> CalendarSummaryOut:
+    # The counts are computed here from the database. The model only writes them up as a short paragraph.
+    first, next_first = month_bounds(payload.month)
+    visits = (
+        db.query(ClientVisit)
+        .filter(ClientVisit.visit_date >= first, ClientVisit.visit_date < next_first)
+        .order_by(ClientVisit.visit_date, ClientVisit.id)
+        .all()
+    )
+    try:
+        return CalendarSummaryOut(summary=generate_summary(build_facts(first, visits)))
+    except SummaryUnavailable as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
 @router.post("", response_model=ClientVisitOut)
 def create_client_visit(payload: ClientVisitCreate, db: Session = Depends(get_db)) -> ClientVisit:
     ensure_weekday(payload.visit_date)
@@ -62,6 +79,7 @@ def create_client_visit(payload: ClientVisitCreate, db: Session = Depends(get_db
         visit_date=payload.visit_date,
         is_internal=payload.is_internal,
         tentative=payload.tentative,
+        event_type=payload.event_type,
         start_time=payload.start_time,
         end_time=payload.end_time,
         created_at=utc_now(),
@@ -89,7 +107,7 @@ def update_client_visit(visit_id: int, payload: ClientVisitUpdate, db: Session =
     for flag in ("is_internal", "tentative"):
         if data.get(flag) is not None:
             setattr(visit, flag, data[flag])
-    for field in ("start_time", "end_time"):
+    for field in ("event_type", "start_time", "end_time"):
         if data.get(field) is not None:
             setattr(visit, field, data[field])
     ensure_time_range(visit.start_time, visit.end_time)
