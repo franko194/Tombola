@@ -43,6 +43,7 @@ export const resources = {
     create: (payload: ClientVisitInput) => api<ClientVisit>("/clients", { method: "POST", json: payload }),
     update: (id: number, payload: Partial<ClientVisitInput>) => api<ClientVisit>(`/clients/${id}`, { method: "PATCH", json: payload }),
     remove: (id: number) => api<{ ok: boolean }>(`/clients/${id}`, { method: "DELETE" }),
+    summary: (month: string) => api<{ summary: string }>("/clients/summary", { method: "POST", json: { month } }),
   },
   sessions: {
     list: () => api<Session[]>("/sessions"),

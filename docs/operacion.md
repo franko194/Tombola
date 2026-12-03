@@ -109,6 +109,7 @@ En el menú (☰), **Calendario de eventos** muestra los eventos del mes de lune
 
 - Los viernes de IA Friday no vienen marcados: se agregan a mano cada mes como eventos internos.
 - Cada día con eventos muestra el porcentaje de ocupación de la jornada (9:00 a 18:00 con una hora de almuerzo, 8 horas). Los eventos tentativos no cuentan.
+- **Resumen con IA:** el botón **Generar resumen con IA**, sobre la grilla, redacta un párrafo del mes que se está viendo, por ejemplo cuántos IA Fridays y workshops hubo o quedan y qué tentativos faltan por confirmar. Los números los calcula la app (no la IA). El panel del resultado tiene **Escuchar** (lo lee en voz alta con el navegador), **Copiar** y cerrar. Cada evento tiene un **Tipo de evento** (IA Friday, Workshop, Hackathon, Visita de cliente u Otro); los eventos antiguos quedan como Otro hasta que se editen. Requiere la variable `AI_GATEWAY_API_KEY` (clave del AI Gateway de Vercel) en Vercel y un redespliegue; sin ella el botón muestra un aviso. Opcionales: `SUMMARY_AI_MODEL` (por defecto `anthropic/claude-haiku-4.5`), `SUMMARY_AI_URL` y `SUMMARY_AI_API_KEY`. El resultado se muestra en una ventana emergente. Sin clave y con SQLite (local) devuelve un texto de demostración marcado "Modo demostración, sin IA"; en producción sin clave responde 503.
 - Los feriados están en `frontend/src/lib/calendar.ts` (2026 y 2027). Hay que actualizar la lista cada año.
 
 Este calendario es independiente de las sesiones: los eventos no aparecen en el historial de sorteos ni en los equipos.

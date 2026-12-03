@@ -6,6 +6,8 @@ const messages: Record<string, string> = {
   "Generate teams before requesting insights": "Genera los equipos antes de pedir la explicación.",
   "month must look like YYYY-MM": "El mes debe tener el formato AAAA-MM.",
   "Events cannot be planned on weekends": "Solo se pueden planificar eventos de lunes a viernes.",
+  "AI summary is not configured": "El resumen con IA aún no está configurado. Pide al administrador que agregue la clave en Vercel.",
+  "AI summary failed": "No pudimos generar el resumen con IA. Intenta de nuevo en un momento.",
   "End time must be after start time": "La hora de término debe ser posterior a la de inicio.",
   "Client visit not found": "No se encontró la visita.",
   "Judge identity could not be verified": "No se pudo verificar la identidad del jurado. Vuelve a identificarte.",

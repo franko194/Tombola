@@ -206,6 +206,8 @@ class ClientVisit(Base):
     is_internal: Mapped[bool] = mapped_column(default=False, server_default="0")
     # Tentative events are possible workshops that are not confirmed yet.
     tentative: Mapped[bool] = mapped_column(default=False, server_default="0")
+    # Kind of event (friday, workshop, hackathon, visit or other), used by the monthly summary.
+    event_type: Mapped[str] = mapped_column(default="other", server_default="other")
     # "HH:MM" local times, used to compute how much of the workday the event takes.
     start_time: Mapped[str] = mapped_column(default="09:00", server_default="09:00")
     end_time: Mapped[str] = mapped_column(default="18:00", server_default="18:00")

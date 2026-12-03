@@ -1,26 +1,11 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Loader2, Pencil, Play, Plus, Sparkles, Square, Trash2, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { resources } from "../api/resources";
 import { useDialogs } from "../components/Dialogs";
-import { chileanHolidays, occupancyPercent, suggestedSlot } from "../lib/calendar";
-import type { ClientVisit, ClientVisitInput } from "../types";
+import { chileanHolidays, eventTypes, monthNames, occupancyPercent, suggestedSlot } from "../lib/calendar";
+import type { ClientVisit, ClientVisitInput, EventType } from "../types";
 
 const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie"];
-const monthNames = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
-
 type Draft = {
   id: number | null;
   company_name: string;
@@ -29,6 +14,7 @@ type Draft = {
   visit_date: string;
   is_internal: boolean;
   tentative: boolean;
+  event_type: EventType;
   start_time: string;
   end_time: string;
 };
@@ -65,7 +51,7 @@ function noteDate(iso: string) {
 function emptyDraft(date: string, dayVisits: ClientVisit[] = []): Draft {
   // A busy day starts the new event in the first free block instead of the whole workday.
   const slot = suggestedSlot(dayVisits);
-  return { id: null, company_name: "", contact: "", notes: "", visit_date: date, is_internal: false, tentative: false, start_time: slot.start, end_time: slot.end };
+  return { id: null, company_name: "", contact: "", notes: "", visit_date: date, is_internal: false, tentative: false, event_type: "other", start_time: slot.start, end_time: slot.end };
 }
 
 export function ClientsPage() {
@@ -76,6 +62,13 @@ export function ClientsPage() {
   const [visits, setVisits] = useState<ClientVisit[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [aiText, setAiText] = useState("");
+  const [typed, setTyped] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [speaking, setSpeaking] = useState(false);
+  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
   const month = monthKey(cursor.year, cursor.monthIndex);
 
   async function load() {
@@ -130,6 +123,75 @@ export function ClientsPage() {
     };
   }, [visits]);
 
+  // The generated text belongs to the month it was made for, so it is dropped when the month changes.
+  useEffect(() => {
+    setAiText("");
+    setAiError("");
+    stopSpeaking();
+  }, [month]);
+
+  useEffect(() => stopSpeaking, []);
+
+  // The paragraph is revealed as if it were being written, which makes the popup feel alive.
+  useEffect(() => {
+    if (!aiText) {
+      setTyped("");
+      return;
+    }
+    let shown = 0;
+    const timer = window.setInterval(() => {
+      shown = Math.min(aiText.length, shown + 3);
+      setTyped(aiText.slice(0, shown));
+      if (shown >= aiText.length) window.clearInterval(timer);
+    }, 20);
+    return () => window.clearInterval(timer);
+  }, [aiText]);
+
+  async function generateAiSummary() {
+    stopSpeaking();
+    setAiError("");
+    setAiLoading(true);
+    try {
+      setAiText((await resources.clients.summary(month)).summary);
+    } catch (err) {
+      setAiText("");
+      setAiError((err as Error).message);
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  function stopSpeaking() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+
+  function closeSummary() {
+    stopSpeaking();
+    setAiText("");
+    setAiError("");
+  }
+
+  function toggleSpeaking() {
+    if (speaking) return stopSpeaking();
+    const utterance = new SpeechSynthesisUtterance(aiText);
+    utterance.lang = "es-CL";
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  async function copySummary() {
+    try {
+      await navigator.clipboard.writeText(aiText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("No pudimos copiar el resumen. Selecciona el texto y cópialo a mano.");
+    }
+  }
+
   function shiftMonth(delta: number) {
     const date = new Date(cursor.year, cursor.monthIndex + delta, 1);
     setCursor({ year: date.getFullYear(), monthIndex: date.getMonth() });
@@ -144,6 +206,7 @@ export function ClientsPage() {
       visit_date: visit.visit_date,
       is_internal: visit.is_internal,
       tentative: visit.tentative,
+      event_type: visit.event_type,
       start_time: visit.start_time,
       end_time: visit.end_time,
     });
@@ -159,6 +222,7 @@ export function ClientsPage() {
       visit_date: draft.visit_date,
       is_internal: draft.is_internal,
       tentative: draft.tentative,
+      event_type: draft.event_type,
       start_time: draft.start_time,
       end_time: draft.end_time,
     };
@@ -195,10 +259,27 @@ export function ClientsPage() {
   return (
     <main className="min-h-[calc(100vh-57px)] bg-[#eef3f8] px-4 py-6">
       <section className="mx-auto grid max-w-5xl gap-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-inst-blue">Innovation Lab</p>
-          <h1 className="mt-1 text-2xl font-black text-slate-950">Calendario de eventos</h1>
-          <p className="mt-1 text-sm font-medium text-slate-600">Planifica los eventos internos y externos del laboratorio y ve cuánto de la jornada ocupa cada día.</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-inst-blue">Innovation Lab</p>
+            <h1 className="mt-1 text-2xl font-black text-slate-950">Calendario de eventos</h1>
+            <p className="mt-1 text-sm font-medium text-slate-600">Planifica los eventos internos y externos del laboratorio y ve cuánto de la jornada ocupa cada día.</p>
+          </div>
+          <button
+            onClick={() => void generateAiSummary()}
+            disabled={aiLoading}
+            title="Generar el resumen del mes con IA"
+            className="ai-banner group relative flex items-center gap-2 overflow-hidden rounded-full py-1.5 pl-1.5 pr-4 text-xs font-black text-white transition duration-300 disabled:cursor-wait"
+          >
+            <span className="relative grid h-7 w-7 place-items-center">
+              <span className="ai-ring absolute inset-0 rounded-full bg-white/50" />
+              <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white text-inst-navy">
+                {aiLoading ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} className="ml-0.5 fill-current" />}
+              </span>
+            </span>
+            <span className="relative">{aiLoading ? "Analizando…" : "Resumen con IA"}</span>
+            <Sparkles size={12} className="ai-spark relative text-sky-200" />
+          </button>
         </div>
 
         {error ? <p className="rounded-lg bg-red-50 p-3 font-semibold text-red-700">{error}</p> : null}
@@ -256,11 +337,56 @@ export function ClientsPage() {
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-3 text-[11px] font-bold text-slate-600">
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-inst-navy" /> Interno</span>
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-inst-blue" /> Externo</span>
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded border border-inst-alertBorder bg-inst-alertPale" /> Feriado</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-3 text-[11px] font-bold text-slate-600">
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-inst-navy" /> Interno</span>
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-inst-blue" /> Externo</span>
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded border border-inst-alertBorder bg-inst-alertPale" /> Feriado</span>
+              </div>
             </div>
+            {aiText || aiError ? (
+              <div
+                className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4"
+                onMouseDown={(event) => {
+                  if (event.target === event.currentTarget) closeSummary();
+                }}
+              >
+                <div className="ai-pop grid w-full max-w-lg gap-3 overflow-hidden rounded-2xl border-t-4 border-inst-blue bg-white p-5 shadow-2xl" role="dialog" aria-modal="true" aria-label="Resumen del mes">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-base font-black text-inst-navy">
+                      Resumen de {monthNames[cursor.monthIndex]} {cursor.year}
+                    </h3>
+                    <button className="btn-secondary !min-h-8 !px-2" onClick={closeSummary} title="Cerrar resumen" aria-label="Cerrar resumen">
+                      <X size={14} />
+                    </button>
+                  </div>
+                  {aiText ? (
+                    <p className="min-h-[7rem] text-[15px] font-medium leading-relaxed text-slate-800">
+                      {typed}
+                      {typed.length < aiText.length ? <span className="ai-caret ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 bg-inst-blue" /> : null}
+                    </p>
+                  ) : null}
+                  {aiError ? <p className="text-sm font-semibold text-red-700">{aiError}</p> : null}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {aiText && canSpeak ? (
+                      <button className="btn-secondary !min-h-8 !px-3 text-xs" onClick={toggleSpeaking}>
+                        {speaking ? <Square size={14} /> : <Volume2 size={14} />}
+                        {speaking ? "Detener" : "Escuchar"}
+                      </button>
+                    ) : null}
+                    {aiText ? (
+                      <button className="btn-secondary !min-h-8 !px-3 text-xs" onClick={() => void copySummary()}>
+                        <Copy size={14} />
+                        {copied ? "Copiado" : "Copiar"}
+                      </button>
+                    ) : null}
+                    <button className="btn-primary !min-h-8 !px-3 text-xs" onClick={closeSummary}>
+                      Cerrar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
             <div className="grid grid-cols-5 gap-1 text-center text-[11px] font-black uppercase tracking-wide text-slate-500">
               {weekdays.map((weekday) => (
                 <span key={weekday}>{weekday}</span>
@@ -353,6 +479,16 @@ export function ClientsPage() {
                 />
               </label>
               <label className="grid gap-2 text-sm font-bold text-slate-600">
+                Tipo de evento
+                <select className="input" value={draft.event_type} onChange={(event) => setDraft({ ...draft, event_type: event.target.value as EventType })}>
+                  {eventTypes.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-2 text-sm font-bold text-slate-600">
                 Hora de inicio
                 <input
                   className="input"
@@ -424,6 +560,7 @@ export function ClientsPage() {
                   {visit.company_name}
                   <span className={`rounded border px-1.5 text-[11px] font-bold ${eventStyle(visit)}`}>
                     {visit.is_internal ? "Interno" : "Externo"}
+                    {` · ${eventTypes.find((type) => type.value === visit.event_type)?.label ?? "Otro"}`}
                     {visit.tentative ? " · Tentativo" : ""}
                   </span>
                 </p>

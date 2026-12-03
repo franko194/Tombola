@@ -164,6 +164,8 @@ export type DrawHistory = {
   assignments: Array<{ team_name: string; use_case_title: string }>;
 };
 
+export type EventType = "friday" | "workshop" | "hackathon" | "visit" | "other";
+
 export type ClientVisit = {
   id: number;
   company_name: string;
@@ -172,6 +174,7 @@ export type ClientVisit = {
   visit_date: string;
   is_internal: boolean;
   tentative: boolean;
+  event_type: EventType;
   start_time: string;
   end_time: string;
 };
@@ -183,6 +186,7 @@ export type ClientVisitInput = {
   visit_date: string;
   is_internal: boolean;
   tentative: boolean;
+  event_type: EventType;
   start_time: string;
   end_time: string;
 };

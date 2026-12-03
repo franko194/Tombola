@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -260,6 +261,7 @@ class DrawHistoryUpdate(BaseModel):
 
 
 TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+EventType = Literal["friday", "workshop", "hackathon", "visit", "other"]
 
 
 class ClientVisitCreate(BaseModel):
@@ -269,6 +271,7 @@ class ClientVisitCreate(BaseModel):
     visit_date: date
     is_internal: bool = False
     tentative: bool = False
+    event_type: EventType = "other"
     start_time: str = Field(default="09:00", pattern=TIME_PATTERN)
     end_time: str = Field(default="18:00", pattern=TIME_PATTERN)
 
@@ -280,6 +283,7 @@ class ClientVisitUpdate(BaseModel):
     visit_date: date | None = None
     is_internal: bool | None = None
     tentative: bool | None = None
+    event_type: EventType | None = None
     start_time: str | None = Field(default=None, pattern=TIME_PATTERN)
     end_time: str | None = Field(default=None, pattern=TIME_PATTERN)
 
@@ -292,5 +296,14 @@ class ClientVisitOut(ORMModel):
     visit_date: date
     is_internal: bool
     tentative: bool
+    event_type: str
     start_time: str
     end_time: str
+
+
+class CalendarSummaryRequest(BaseModel):
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+class CalendarSummaryOut(BaseModel):
+    summary: str
