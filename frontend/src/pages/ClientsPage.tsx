@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Copy, Loader2, Pencil, Play, Plus, Sparkles,
 import { useEffect, useMemo, useState } from "react";
 import { resources } from "../api/resources";
 import { useDialogs } from "../components/Dialogs";
-import { chileanHolidays, eventTypes, monthNames, occupancyPercent, suggestedSlot } from "../lib/calendar";
+import { chileanHolidays, eventTypes, monthNames, occupancyPercent, parseSummary, speechText, suggestedSlot } from "../lib/calendar";
 import type { ClientVisit, ClientVisitInput, EventType } from "../types";
 
 const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie"];
@@ -140,7 +140,7 @@ export function ClientsPage() {
     }
     let shown = 0;
     const timer = window.setInterval(() => {
-      shown = Math.min(aiText.length, shown + 3);
+      shown = Math.min(aiText.length, shown + 7);
       setTyped(aiText.slice(0, shown));
       if (shown >= aiText.length) window.clearInterval(timer);
     }, 20);
@@ -174,7 +174,7 @@ export function ClientsPage() {
 
   function toggleSpeaking() {
     if (speaking) return stopSpeaking();
-    const utterance = new SpeechSynthesisUtterance(aiText);
+    const utterance = new SpeechSynthesisUtterance(speechText(aiText));
     utterance.lang = "es-CL";
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
@@ -351,7 +351,7 @@ export function ClientsPage() {
                   if (event.target === event.currentTarget) closeSummary();
                 }}
               >
-                <div className="ai-pop grid w-full max-w-lg gap-3 overflow-hidden rounded-2xl border-t-4 border-inst-blue bg-white p-5 shadow-2xl" role="dialog" aria-modal="true" aria-label="Resumen del mes">
+                <div className="ai-pop grid w-full max-w-xl gap-3 overflow-hidden rounded-2xl border-t-4 border-inst-blue bg-white p-5 shadow-2xl" role="dialog" aria-modal="true" aria-label="Resumen del mes">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-base font-black text-inst-navy">
                       Resumen de {monthNames[cursor.monthIndex]} {cursor.year}
@@ -361,10 +361,24 @@ export function ClientsPage() {
                     </button>
                   </div>
                   {aiText ? (
-                    <p className="min-h-[7rem] text-[15px] font-medium leading-relaxed text-slate-800">
-                      {typed}
-                      {typed.length < aiText.length ? <span className="ai-caret ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 bg-inst-blue" /> : null}
-                    </p>
+                    <div className="grid max-h-[60vh] min-h-[7rem] gap-3 overflow-y-auto pr-1 text-[15px] leading-relaxed text-slate-800">
+                      {parseSummary(typed).map((section, index) => (
+                        <section key={index} className="grid gap-1">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.14em] text-inst-blue">{section.title}</h4>
+                          {section.lines.map((line, lineIndex) =>
+                            line.bullet ? (
+                              <p key={lineIndex} className="flex gap-2 font-medium">
+                                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-inst-blue" />
+                                <span>{line.text}</span>
+                              </p>
+                            ) : (
+                              <p key={lineIndex} className="font-semibold text-inst-navy">{line.text}</p>
+                            ),
+                          )}
+                        </section>
+                      ))}
+                      {typed.length < aiText.length ? <span className="ai-caret inline-block h-4 w-0.5 bg-inst-blue" /> : null}
+                    </div>
                   ) : null}
                   {aiError ? <p className="text-sm font-semibold text-red-700">{aiError}</p> : null}
                   <div className="flex flex-wrap justify-end gap-2">

@@ -107,3 +107,28 @@ export const monthNames = [
   "Noviembre",
   "Diciembre",
 ];
+
+export type SummarySection = { title: string; lines: { bullet: boolean; text: string }[] };
+
+// The AI answers in blocks separated by a blank line: a title on its own line followed by "- " bullets or plain text.
+// It is parsed while the text is still being typed, so a half written block must not break anything.
+export function parseSummary(text: string): SummarySection[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.split("\n").map((line) => line.trim()).filter(Boolean))
+    .filter((lines) => lines.length > 0)
+    .map(([title, ...rest]) => ({
+      title,
+      lines: rest.map((line) => (line.startsWith("- ") ? { bullet: true, text: line.slice(2) } : { bullet: false, text: line })),
+    }));
+}
+
+// Plain text for the speech engine: no bullet marks, and a pause after every title and every bullet.
+export function speechText(text: string) {
+  const sentence = (value: string) => (/[.!?:]$/.test(value) ? value : `${value}.`);
+  return parseSummary(text)
+    .map((section) => [sentence(section.title), ...section.lines.map((line) => sentence(line.text))].join(" "))
+    .join(" ")
+    .replace(/ %/g, " por ciento")
+    .replace(/·/g, ",");
+}

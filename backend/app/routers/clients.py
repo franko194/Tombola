@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import ClientVisit, utc_now
 from app.schemas import CalendarSummaryOut, CalendarSummaryRequest, ClientVisitCreate, ClientVisitOut, ClientVisitUpdate
-from app.services.calendar_summary import SummaryUnavailable, build_facts, generate_summary
+from app.services.calendar_summary import PREVIOUS_MONTHS, SummaryUnavailable, add_months, build_report, generate_summary
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -54,16 +54,17 @@ def list_client_visits(month: str | None = None, db: Session = Depends(get_db)) 
 
 @router.post("/summary", response_model=CalendarSummaryOut)
 def monthly_summary(payload: CalendarSummaryRequest, db: Session = Depends(get_db)) -> CalendarSummaryOut:
-    # The counts are computed here from the database. The model only writes them up as a short paragraph.
+    # The counts are computed here from the database, for the chosen month and the ones before it.
+    # The model only writes them up as an executive summary.
     first, next_first = month_bounds(payload.month)
     visits = (
         db.query(ClientVisit)
-        .filter(ClientVisit.visit_date >= first, ClientVisit.visit_date < next_first)
+        .filter(ClientVisit.visit_date >= add_months(first, -PREVIOUS_MONTHS), ClientVisit.visit_date < next_first)
         .order_by(ClientVisit.visit_date, ClientVisit.id)
         .all()
     )
     try:
-        return CalendarSummaryOut(summary=generate_summary(build_facts(first, visits)))
+        return CalendarSummaryOut(summary=generate_summary(build_report(first, visits)))
     except SummaryUnavailable as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail)
 
